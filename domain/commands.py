@@ -1,5 +1,5 @@
 """Operating permissions and route names for the service."""
-from domain import survey_contexts, source_lines, term_senses, translation_decisions, citation_requests
+from domain import survey_contexts, source_lines, term_senses, translation_decisions, citation_requests, spot_checks
 
 ALL = ('admin', 'operator', 'viewer')
 TEAM = ('admin', 'operator')
@@ -41,6 +41,9 @@ OPERATIONS = {
     'revisions-citation-request': (citation_requests.revisions, TEAM),
     'get-citation-request': (citation_requests.current, ALL),
     'resolve-report-citation': (citation_requests.evaluate, ALL),
+    'open-spot-check': (spot_checks.open_ticket, TEAM),
+    'browse-spot-check': (spot_checks.browse, ALL),
+    'get-spot-check': (spot_checks.current, ALL),
 }
 
 # Mutable evidence, revocations and revisions must be checked on every request.

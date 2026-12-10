@@ -3,11 +3,15 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import sqlite3
+import threading
 
 from runtime.errors import BusinessError
 
 BASE = Path(__file__).resolve().parents[1]
 DOMAIN = BASE / "domain"
+
+_POOLS = {}
+_POOLS_GUARD = threading.Lock()
 
 
 def location():
@@ -58,12 +62,16 @@ def connect(path=None):
     path = Path(path) if path is not None else location()
     if str(path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, timeout=8)
+    # Pooled connections migrate between worker threads; the pool hands each
+    # connection to a single transaction at a time, never concurrently.
+    conn = sqlite3.connect(path, timeout=8, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     try:
         conn.execute("PRAGMA busy_timeout=8000")
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("PRAGMA journal_mode=WAL")
+        # Commits stay crash-safe through the WAL; checkpoints and snapshots carry the fsync boundary.
+        conn.execute("PRAGMA synchronous=NORMAL")
         initialize(conn)
     except BaseException:
         conn.close()
@@ -71,9 +79,28 @@ def connect(path=None):
     return conn
 
 
+def pool_for(path):
+    key = str(path)
+    with _POOLS_GUARD:
+        pool = _POOLS.get(key)
+        if pool is None:
+            pool = _POOLS[key] = []
+    return pool
+
+
 @contextmanager
 def transaction(path=None, *, write=True):
-    conn = connect(path)
+    path = Path(path) if path is not None else location()
+    pooled = str(path) != ":memory:"
+    pool = pool_for(path) if pooled else None
+    conn = None
+    if pooled:
+        try:
+            conn = pool.pop()
+        except IndexError:
+            conn = None
+    if conn is None:
+        conn = connect(path)
     try:
         conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield conn
@@ -85,4 +112,7 @@ def transaction(path=None, *, write=True):
         conn.rollback()
         raise
     finally:
-        conn.close()
+        if pooled:
+            pool.append(conn)
+        else:
+            conn.close()

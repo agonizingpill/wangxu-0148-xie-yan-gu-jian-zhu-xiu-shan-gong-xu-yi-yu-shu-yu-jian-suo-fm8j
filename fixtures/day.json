@@ -148,6 +148,50 @@
       }
     ],
     [
+      "复尺员开抽查单派两行",
+      "open-spot-check",
+      "operator",
+      {
+        "code": "SC-1"
+      },
+      {
+        "lines": [
+          {
+            "line": "LINE-8",
+            "slot": 1,
+            "status": "pending"
+          },
+          {
+            "line": "LINE-PAINT",
+            "slot": 2,
+            "status": "pending"
+          }
+        ]
+      }
+    ],
+    [
+      "回信中断后按原单号重试不重复派工",
+      "open-spot-check",
+      "operator",
+      {
+        "code": "SC-1"
+      },
+      {
+        "lines": [
+          {
+            "line": "LINE-8",
+            "slot": 1,
+            "status": "pending"
+          },
+          {
+            "line": "LINE-PAINT",
+            "slot": 2,
+            "status": "pending"
+          }
+        ]
+      }
+    ],
+    [
       "勘录组撤回含误记的勘录行",
       "withdraw-survey-line",
       "admin",
@@ -169,6 +213,28 @@
       {
         "status": "refer_editor",
         "rendering": null
+      }
+    ],
+    [
+      "晚到撤回后查原单派工不变",
+      "get-spot-check",
+      "viewer",
+      {
+        "code": "SC-1"
+      },
+      {
+        "lines": [
+          {
+            "line": "LINE-8",
+            "slot": 1,
+            "status": "exempt"
+          },
+          {
+            "line": "LINE-PAINT",
+            "slot": 2,
+            "status": "pending"
+          }
+        ]
       }
     ]
   ]
